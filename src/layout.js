@@ -128,3 +128,18 @@ document.querySelector(".footer-top-link")?.addEventListener("click", (event) =>
   event.preventDefault();
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
+
+/* Web Analytics runs only on the conference domain and its Vercel deployments. */
+const hostname = window.location.hostname;
+const isConferenceDeployment =
+  hostname.startsWith("irses-conference-website-") && hostname.endsWith(".vercel.app");
+
+if (hostname === "irses2027.org" || isConferenceDeployment) {
+  window.va ||= function () {
+    (window.vaq ||= []).push(arguments);
+  };
+
+  const analyticsScript = document.createElement("script");
+  analyticsScript.src = "/_vercel/insights/script.js";
+  document.head.append(analyticsScript);
+}
