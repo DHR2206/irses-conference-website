@@ -545,7 +545,7 @@ export const conference = {
       ],
     },
     {
-      title: "Publication Chair",
+      title: "Publication Chairs",
       members: [
         {
           name: "Jawar Singh",
@@ -571,7 +571,7 @@ export const conference = {
       ],
     },
     {
-      title: "Finance Chair",
+      title: "Finance Chairs",
       members: [
         {
           name: "Mukesh Tiwari",
@@ -597,7 +597,7 @@ export const conference = {
       ],
     },
     {
-      title: "Website & Social Media Chair",
+      title: "Website & Social Media Chairs",
       members: [
         {
           name: "Sujay Kadam",
@@ -628,7 +628,7 @@ export const conference = {
       ],
     },
     {
-      title: "Student Innovation Chair",
+      title: "Student Innovation Chairs",
       members: [
         {
           name: "Koushlendra Singh",
@@ -659,7 +659,7 @@ export const conference = {
       ],
     },
     {
-      title: "International Liaison Chairs",
+      title: "International Liaison Chair",
       members: [
         {
           name: "Abhishek Jindal",
@@ -735,7 +735,7 @@ export const conference = {
       ],
     },
     {
-      title: "Publicity Chairs",
+      title: "Publicity Chair",
       members: [
         {
           name: "Prasenjit Kundu",
@@ -778,7 +778,7 @@ export const conference = {
     //       ],
     //     },
     {
-      title: "Sponsor Committee Chairs",
+      title: "Sponsor Committee Chair",
       members: [
         {
           name: "Saurabh Tiwari",

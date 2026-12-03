@@ -1,4 +1,4 @@
-import { conference } from "./data/conference.js?v=13";
+import { conference } from "./data/conference.js?v=14";
 
 /* ─── Helpers ──────────────────────────────────────────────────────────────── */
 const text = (selector, value) => {
@@ -260,24 +260,37 @@ if (authorCmt) {
 }
 
 /* ─── Committees ───────────────────────────────────────────────────────────── */
+const slugify = (value = "") =>
+  String(value)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+const getTrackTitle = (trackLabel = "") => {
+  const match = String(trackLabel).match(/\d+/);
+  if (!match) return "";
+  const idx = Number(match[0]) - 1;
+  return conference.tracks?.[idx]?.title || "";
+};
+
 const memberMarkup = (member) => {
   const person = typeof member === "string" ? { name: member } : member;
   const media = person.image
-    ? `<img src="${attr(person.image)}" alt="${attr(person.name)}" loading="lazy" />`
+    ? `<img src="${attr(person.image)}" alt="${attr(person.name)}" loading="lazy" /><span class="member-initials" hidden aria-hidden="true">${initials(person.name)}</span>`
     : `<span class="member-initials" aria-hidden="true">${initials(person.name)}</span>`;
 
   const infoLink = person.infoLink
-    ? `<a class="member-link" href="${attr(person.infoLink)}" target="_blank" rel="noopener" aria-label="View ${attr(person.name)}'s profile">More info</a>`
+    ? `<a class="committee-entry-link" href="${attr(person.infoLink)}" target="_blank" rel="noopener noreferrer" aria-label="View ${attr(person.name)}'s profile">Profile <span aria-hidden="true">&#8599;</span></a>`
     : "";
   const institute = person.institute
-    ? `<span class="member-institute">${html(person.institute.trim())}</span>`
+    ? `<span class="committee-entry-institute">${html(person.institute.trim())}</span>`
     : "";
 
   return `
-    <li class="committee-member">
-      <div class="member-photo">${media}</div>
-      <div class="member-info">
-        <span class="member-name">${html(person.name)}</span>
+    <li class="committee-entry">
+      <div class="committee-entry-photo">${media}</div>
+      <div class="committee-entry-info">
+        <span class="committee-entry-name">${html(person.name)}</span>
         ${institute}
         ${infoLink}
       </div>
@@ -285,37 +298,167 @@ const memberMarkup = (member) => {
   `;
 };
 
-const committees = document.querySelector("[data-committees]");
-if (committees) {
-  committees.innerHTML = conference.committees
-    .map(
-      (group) => {
-        const isTPC = group.title === "TPC Chairs";
-        const membersHTML = isTPC
-          ? group.members.map((member, index, all) => {
-            const isFirstOfTrack = member.track && all[index - 1]?.track !== member.track;
-            const chairCount = all.filter((m) => m.track === member.track).length;
-            const label = isFirstOfTrack
-              ? `<li class="track-label">${html(member.track)} ${chairCount > 1 ? "Chairs" : "Chair"}</li>`
-              : "";
-            return `
-            ${label}
-            ${memberMarkup(member)}
-          `;
-          }).join("")
-          : group.members.map(memberMarkup).join("");
+const committeeCountLabel = (count) => `${count} ${count === 1 ? "member" : "members"}`;
 
-        return `
-          <article class="committee-card${isTPC ? " tpc-card" : ""}">
-            <h3>${html(group.title)}</h3>
-            <ul class="committee-members">
-              ${membersHTML}
-            </ul>
-          </article>
-        `;
-      }
-    )
+const renderCommitteePanel = (group, { showCount = true } = {}) => `
+  <section class="committee-panel" id="${attr(slugify(group.title))}">
+    <div class="committee-panel-head">
+      <h2 class="committee-panel-title">${html(group.title)}</h2>
+      ${showCount ? `<span class="committee-panel-count">${committeeCountLabel(group.members.length)}</span>` : ""}
+    </div>
+    <ul class="committee-member-grid">
+      ${group.members.map(memberMarkup).join("")}
+    </ul>
+  </section>
+`;
+
+const renderTpcPanel = (group) => {
+  const trackKeys = [];
+  group.members.forEach((m) => {
+    if (m.track && !trackKeys.includes(m.track)) trackKeys.push(m.track);
+  });
+
+  const tracksHTML = trackKeys
+    .map((trackKey) => {
+      const members = group.members.filter((m) => m.track === trackKey);
+      const trackTitle = getTrackTitle(trackKey);
+      return `
+        <div class="committee-track-row">
+          <div class="committee-track-meta">
+            <span class="committee-track-code">${html(trackKey)}</span>
+            ${trackTitle ? `<p class="committee-track-name">${html(trackTitle)}</p>` : ""}
+          </div>
+          <ul class="committee-track-members">
+            ${members.map(memberMarkup).join("")}
+          </ul>
+        </div>
+      `;
+    })
     .join("");
+
+  return `
+    <section class="committee-panel" id="${attr(slugify(group.title))}">
+      <div class="committee-panel-head">
+        <h2 class="committee-panel-title">${html(group.title)}</h2>
+        <span class="committee-panel-count">${committeeCountLabel(group.members.length)}</span>
+      </div>
+      <div class="committee-track-list">${tracksHTML}</div>
+    </section>
+  `;
+};
+
+const committees = document.querySelector("[data-committees]");
+const committeeFilter = document.querySelector("[data-committee-filter]");
+const committeeCountEl = document.querySelector("[data-committee-count]");
+const committeeEmptyEl = document.querySelector("[data-committee-empty]");
+
+const matchesCommitteeMember = (member, groupTitle, query) => {
+  if (!query) return true;
+  const trackName = member.track ? getTrackTitle(member.track) : "";
+  const searchable = [member.name, member.institute, member.track, trackName, groupTitle]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  return searchable.includes(query);
+};
+
+const renderCommittees = (query = "") => {
+  if (!committees) return;
+  const normalized = query.trim().toLowerCase();
+
+  const filtered = conference.committees
+    .map((group) => ({
+      title: group.title,
+      members: group.members.filter((m) => matchesCommitteeMember(m, group.title, normalized)),
+    }))
+    .filter((group) => group.members.length > 0);
+
+  const memberCount = filtered.reduce((sum, g) => sum + g.members.length, 0);
+  if (committeeCountEl) {
+    committeeCountEl.textContent = `${committeeCountLabel(memberCount)} · ${filtered.length} ${filtered.length === 1 ? "committee" : "committees"}`;
+  }
+
+  if (!filtered.length) {
+    committees.innerHTML = "";
+    if (committeeEmptyEl) committeeEmptyEl.hidden = false;
+    return;
+  }
+  if (committeeEmptyEl) committeeEmptyEl.hidden = true;
+
+  const findGroup = (title) => filtered.find((g) => g.title === title);
+  const parts = [];
+
+  const chiefPatron = findGroup("Chief Patron");
+  const patron = findGroup("Patron");
+  const patronGroups = [chiefPatron, patron].filter(Boolean);
+  if (patronGroups.length) {
+    parts.push(`
+      <div class="committee-pair-grid${patronGroups.length === 1 ? " is-single" : ""}">
+        ${patronGroups.map((g) => renderCommitteePanel(g, { showCount: false })).join("")}
+      </div>
+    `);
+  }
+
+  const advisory = findGroup("Advisory Committee");
+  if (advisory) parts.push(renderCommitteePanel(advisory));
+
+  const general = findGroup("General Chairs");
+  if (general) parts.push(renderCommitteePanel(general));
+
+  const tpc = findGroup("TPC Chairs");
+  if (tpc) parts.push(renderTpcPanel(tpc));
+
+  const handled = new Set([
+    "Chief Patron",
+    "Patron",
+    "Advisory Committee",
+    "General Chairs",
+    "TPC Chairs",
+  ]);
+  const remaining = filtered.filter((g) => !handled.has(g.title));
+
+  if (remaining.length) {
+    parts.push(`
+      <div class="committee-table-panel">
+        ${remaining
+          .map(
+            (group) => `
+          <section class="committee-role-row" id="${attr(slugify(group.title))}">
+            <div class="committee-role-meta">
+              <h2 class="committee-panel-title">${html(group.title)}</h2>
+              <span class="committee-panel-count">${committeeCountLabel(group.members.length)}</span>
+            </div>
+            <ul class="committee-member-grid">
+              ${group.members.map(memberMarkup).join("")}
+            </ul>
+          </section>
+        `,
+          )
+          .join("")}
+      </div>
+    `);
+  }
+
+  committees.innerHTML = parts.join("");
+};
+
+if (committees) {
+  committees.addEventListener(
+    "error",
+    (event) => {
+      const img = event.target;
+      if (!(img instanceof HTMLImageElement)) return;
+      img.hidden = true;
+      const fallback = img.nextElementSibling;
+      if (fallback) fallback.hidden = false;
+    },
+    true,
+  );
+
+  renderCommittees();
+  committeeFilter?.addEventListener("input", (event) => {
+    renderCommittees(event.target.value);
+  });
 }
 
 /* ─── Sponsorship ─────────────────────────────────────────────────────────── */
@@ -664,7 +807,10 @@ const searchResults = document.querySelector("[data-search-results]");
 
 const searchSections = Array.from(document.querySelectorAll("main section[id]")).map(
   (section) => {
-    const heading = section.querySelector("h1, h2, h3")?.textContent?.trim() || section.id;
+    const heading =
+      section.dataset.searchTitle ||
+      section.querySelector("h1, h2, h3")?.textContent?.trim() ||
+      section.id;
     const body = section.textContent.replace(/\s+/g, " ").trim();
 
     return {
@@ -684,7 +830,12 @@ const closeSearchResults = () => {
 };
 
 const goToSearchResult = (id) => {
-  const section = document.getElementById(id);
+  let section = document.getElementById(id);
+  if (!section && committeeFilter?.value) {
+    committeeFilter.value = "";
+    renderCommittees("");
+    section = document.getElementById(id);
+  }
   if (!section) return;
 
   trackEvent("site_search", {
