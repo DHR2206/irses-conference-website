@@ -501,6 +501,13 @@ export const conference = {
           image: "./assets/faculty/ankit-vijayvargiya.jpg",
         },
         {
+          track: "Track 2",
+          name: "Rahul Mishra",
+          institute: "Indian Institute of Technology Patna",
+          image: "./assets/faculty/rahul-mishra.jpg",
+          infoLink: "https://sites.google.com/view/rahulmishracse/home",
+        },
+        {
           track: "Track 3",
           name: "Amit Ved",
           institute: "Marwadi University, Rajkot",
