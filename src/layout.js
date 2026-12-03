@@ -1,4 +1,4 @@
-import { conference } from "./data/conference.js?v=14";
+import { conference } from "./data/conference.js?v=15";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Shared site chrome (header + footer + cookie notice) for the multi-page site.

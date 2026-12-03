@@ -1,4 +1,4 @@
-import { conference } from "./data/conference.js?v=14";
+import { conference } from "./data/conference.js?v=15";
 
 /* ─── Helpers ──────────────────────────────────────────────────────────────── */
 const text = (selector, value) => {
