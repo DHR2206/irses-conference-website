@@ -6525,3 +6525,106 @@ a.nav-cta {
     text-align: center;
   }
 }
+
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Cookie & Privacy Notice + 404 Panel
+   ───────────────────────────────────────────────────────────────────────────── */
+.footer-bottom-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.footer-consent-btn {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.86rem !important;
+  font-weight: 600;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  min-height: auto !important;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.footer-consent-btn:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.cookie-banner {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1100;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 14px 18px;
+  border: 1px solid var(--component-border);
+  border-top: 3px solid var(--primary-blue);
+  border-radius: var(--radius);
+  background: #FFFFFF;
+  box-shadow: var(--shadow-lg);
+}
+
+.cookie-banner[hidden] {
+  display: none;
+}
+
+.cookie-banner-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+}
+
+.cookie-banner-copy {
+  margin: 0;
+  flex: 1 1 320px;
+  color: var(--ink-soft);
+  font-size: 0.86rem !important;
+  line-height: 1.5;
+}
+
+.cookie-banner-copy strong {
+  color: var(--dark-blue);
+}
+
+.cookie-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.cookie-banner .button {
+  min-height: 36px !important;
+  padding: 6px 14px !important;
+  font-size: 0.84rem !important;
+}
+
+.error-panel {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.error-code {
+  margin: 0;
+  color: var(--primary-blue);
+  font-size: 0.85rem !important;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}

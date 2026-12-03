@@ -1,7 +1,7 @@
-import { conference } from "./data/conference.js";
+import { conference } from "./data/conference.js?v=13";
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Shared site chrome (header + footer) for the multi-page site.
+   Shared site chrome (header + footer + cookie notice) for the multi-page site.
    Injected on every page so navigation and branding stay in one place.
    Runs before main.js, so main.js can wire the injected header/search/etc.
 ───────────────────────────────────────────────────────────────────────────── */
@@ -35,10 +35,11 @@ const currentPage = () => {
 };
 
 const active = currentPage();
+const basePrefix = active === "404" ? "/" : "./";
 
 const navItemMarkup = ({ id, href, label }) => {
   const isActive = id === active;
-  return `<li><a href="${href}"${isActive ? ' class="is-active" aria-current="page"' : ""} data-nav-link="${id}">${esc(label)}</a></li>`;
+  return `<li><a href="${basePrefix}${href}"${isActive ? ' class="is-active" aria-current="page"' : ""} data-nav-link="${id}">${esc(label)}</a></li>`;
 };
 
 const headerMarkup = `
@@ -47,12 +48,12 @@ const headerMarkup = `
     <div class="header-masthead">
       <div class="brand-logos">
         <a href="https://ieeegujaratsection.org/" target="_blank" rel="noopener noreferrer">
-          <img class="brand-logo" src="assets/ieee-gujarat-section.png" alt="IEEE Gujarat Section" width="120" height="58" />
+          <img class="brand-logo" src="${basePrefix}assets/ieee-gujarat-section.png" alt="IEEE Gujarat Section" width="120" height="58" />
         </a>
         <a href="https://www.daiict.ac.in/" target="_blank" rel="noopener noreferrer">
-          <img class="brand-logo" src="assets/dau-logo.jpg" alt="Dhirubhai Ambani University" width="120" height="58" />
+          <img class="brand-logo" src="${basePrefix}assets/dau-logo.jpg" alt="Dhirubhai Ambani University" width="120" height="58" />
         </a>
-        <a href="index.html" aria-label="IRSES 2027 Home">
+        <a href="${basePrefix}index.html" aria-label="IRSES 2027 Home">
           <span class="conference-mark">IRSES<br />2027</span>
         </a>
       </div>
@@ -72,7 +73,7 @@ const headerMarkup = `
       <nav class="site-nav" data-nav aria-label="Primary navigation">
         <ul class="nav-menu">
           ${NAV.map(navItemMarkup).join("\n          ")}
-          <li><a class="nav-cta${active === "registration" ? " is-active" : ""}" href="registration.html"${active === "registration" ? ' aria-current="page"' : ""} data-nav-link="registration">Registration</a></li>
+          <li><a class="nav-cta${active === "registration" ? " is-active" : ""}" href="${basePrefix}registration.html"${active === "registration" ? ' aria-current="page"' : ""} data-nav-link="registration">Registration</a></li>
         </ul>
       </nav>
     </div>
@@ -87,7 +88,7 @@ const phone = contactBy("Phone");
 
 const footerLinks = [...NAV, { id: "registration", href: "registration.html", label: "Registration" }]
   .filter((item) => item.id !== "index")
-  .map((item) => `<li><a href="${item.href}">${esc(item.label)}</a></li>`)
+  .map((item) => `<li><a href="${basePrefix}${item.href}">${esc(item.label)}</a></li>`)
   .join("");
 
 const footerMarkup = `
@@ -113,13 +114,27 @@ const footerMarkup = `
     </div>
     <div class="footer-bottom">
       <p data-footer-copy></p>
-      <a class="footer-top-link" href="#top">Back to top ↑</a>
+      <div class="footer-bottom-links">
+        <button type="button" class="footer-consent-btn" data-cookie-settings>Cookie Preferences</button>
+        <a class="footer-top-link" href="#top">Back to top ↑</a>
+      </div>
     </div>
   </footer>
+  <aside class="cookie-banner" role="region" aria-label="Cookie and privacy notice" data-cookie-banner hidden>
+    <div class="cookie-banner-inner">
+      <p class="cookie-banner-copy">
+        <strong>Privacy Notice:</strong> We use Google Analytics (IP anonymized) to understand conference traffic. Essential site features work without analytics cookies.
+      </p>
+      <div class="cookie-banner-actions">
+        <button type="button" class="button primary" data-cookie-accept>Accept</button>
+        <button type="button" class="button secondary" data-cookie-decline>Decline</button>
+      </div>
+    </div>
+  </aside>
   <button class="fab-top" id="fab-top" aria-label="Back to top">↑</button>
 `;
 
-/* Inject: header first (top of body), footer + fab at the end */
+/* Inject: header first (top of body), footer + cookie banner + fab at the end */
 document.body.insertAdjacentHTML("afterbegin", headerMarkup);
 document.body.insertAdjacentHTML("beforeend", footerMarkup);
 
@@ -128,18 +143,3 @@ document.querySelector(".footer-top-link")?.addEventListener("click", (event) =>
   event.preventDefault();
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
-
-/* Web Analytics runs only on the conference domain and its Vercel deployments. */
-const hostname = window.location.hostname;
-const isConferenceDeployment =
-  hostname.startsWith("irses-conference-website-") && hostname.endsWith(".vercel.app");
-
-if (hostname === "irses2027.org" || isConferenceDeployment) {
-  window.va ||= function () {
-    (window.vaq ||= []).push(arguments);
-  };
-
-  const analyticsScript = document.createElement("script");
-  analyticsScript.src = "/_vercel/insights/script.js";
-  document.head.append(analyticsScript);
-}

@@ -1,4 +1,4 @@
-import { conference } from "./data/conference.js";
+import { conference } from "./data/conference.js?v=13";
 
 /* ─── Helpers ──────────────────────────────────────────────────────────────── */
 const text = (selector, value) => {
@@ -27,6 +27,68 @@ const initials = (name) =>
     .map((part) => part[0].toUpperCase())
     .join("");
 
+const currentPage = document.body.dataset.page || "index";
+
+/* ─── Analytics Helper & Consent Notice ────────────────────────────────────── */
+const CONSENT_STORAGE_KEY = "irses_cookie_consent";
+
+const trackEvent = (eventName, params = {}) => {
+  if (typeof window.gtag !== "function") return;
+  window.gtag("event", eventName, {
+    page_path: window.location.pathname,
+    page_id: currentPage,
+    ...params,
+  });
+};
+
+const cookieBanner = document.querySelector("[data-cookie-banner]");
+const cookieAcceptBtn = document.querySelector("[data-cookie-accept]");
+const cookieDeclineBtn = document.querySelector("[data-cookie-decline]");
+const cookieSettingsBtn = document.querySelector("[data-cookie-settings]");
+
+const readConsent = () => {
+  try {
+    return window.localStorage.getItem(CONSENT_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+};
+
+const saveConsent = (status) => {
+  try {
+    window.localStorage.setItem(CONSENT_STORAGE_KEY, status);
+  } catch {
+    // Ignore storage errors in restricted browsing modes.
+  }
+  if (typeof window.gtag === "function") {
+    window.gtag("consent", "update", {
+      analytics_storage: status === "accepted" ? "granted" : "denied",
+    });
+  }
+  if (cookieBanner) {
+    cookieBanner.hidden = true;
+  }
+};
+
+if (cookieBanner && !readConsent()) {
+  cookieBanner.hidden = false;
+}
+
+cookieAcceptBtn?.addEventListener("click", () => {
+  saveConsent("accepted");
+  trackEvent("cookie_consent", { consent_status: "accepted" });
+});
+
+cookieDeclineBtn?.addEventListener("click", () => {
+  saveConsent("declined");
+});
+
+cookieSettingsBtn?.addEventListener("click", () => {
+  if (!cookieBanner) return;
+  cookieBanner.hidden = false;
+  cookieAcceptBtn?.focus();
+});
+
 /* ─── Text content ─────────────────────────────────────────────────────────── */
 text("[data-event-label]", conference.label);
 text("[data-event-dates]", conference.dates);
@@ -50,23 +112,6 @@ if (logos) {
 }
 
 /* ─── Important Dates — vertical timeline ─────────────────────────────────── */
-// const dates = document.querySelector("[data-important-dates]");
-// if (dates) {
-//   dates.innerHTML = conference.importantDates
-//     .map(
-//       (item) => `
-//     <article class="date-card">
-//       <div class="date-card-inner">
-//         <p>${html(item.label)}</p>
-//         <strong>${html(item.date)}</strong>
-//         <span>${html(item.note)}</span>
-//       </div>
-//     </article>
-//   `,
-//     )
-//     .join("");
-// }
-
 const dates = document.querySelector("[data-important-dates]");
 if (dates) {
   const rows = conference.importantDates
@@ -93,24 +138,6 @@ if (dates) {
 }
 
 /* ─── Technical Tracks ─────────────────────────────────────────────────────── */
-// const tracks = document.querySelector("[data-tracks]");
-// if (tracks) {
-//   tracks.innerHTML = conference.tracks
-//     .map(
-//       (track, index) => `
-//     <article class="track-card">
-//       <span class="track-number">${String(index + 1).padStart(2, "0")}</span>
-//       <div class="track-content">
-//         <h3>${html(track.title)}</h3>
-//         <ul>
-//           ${track.scope.map((item) => `<li>${html(item)}</li>`).join("")}
-//         </ul>
-//       </div>
-//     </article>
-//   `,
-//     )
-//     .join("");
-// }
 const tracks = document.querySelector("[data-tracks]");
 if (tracks) {
   tracks.innerHTML = conference.tracks
@@ -123,37 +150,6 @@ if (tracks) {
         .map((item) => `<li>${html(item)}</li>`)
         .join("");
 
-      //       return `
-      //         <article class="track-card">
-      //           <div class="track-card-header">
-      //             <span class="track-pill-number">Track ${num}</span>
-      //             <span class="track-pill-title">${html(track.title)}</span>
-      //           </div>
-      //           <div class="track-tags">${tags}</div>
-      //           <div class="track-body">
-      //             <h3>Overview</h3>
-      //             ${track.overview ? `<p>${html(track.overview)}</p>` : ""}
-      //             <ul class="track-scope-list" data-collapsed="true">${scopeItems}</ul>
-      //             <button type="button" class="track-toggle" data-track-toggle>
-      //               View more <span aria-hidden="true">▾</span>
-      //             </button>
-      //           </div>
-      //         </article>
-      //       `;
-      //     })
-      //     .join("");
-
-      //   tracks.querySelectorAll("[data-track-toggle]").forEach((btn) => {
-      //     btn.addEventListener("click", () => {
-      //       const list = btn.parentElement.querySelector(".track-scope-list");
-      //       const collapsed = list.dataset.collapsed === "true";
-      //       list.dataset.collapsed = collapsed ? "false" : "true";
-      //       btn.innerHTML = collapsed
-      //         ? 'View less <span aria-hidden="true">▴</span>'
-      //         : 'View more <span aria-hidden="true">▾</span>';
-      //     });
-      //   });
-      // }
       return `
         <article class="track-card">
           <div class="track-card-header">
@@ -297,7 +293,6 @@ if (committees) {
         const isTPC = group.title === "TPC Chairs";
         const membersHTML = isTPC
           ? group.members.map((member, index, all) => {
-            // One label per track; pluralise when a track has several chairs
             const isFirstOfTrack = member.track && all[index - 1]?.track !== member.track;
             const chairCount = all.filter((m) => m.track === member.track).length;
             const label = isFirstOfTrack
@@ -437,18 +432,6 @@ const participantTypes = {
   },
 };
 
-// const feeGroups = [
-//   {
-//     title: "Students",
-//     description: "Reduced conference registration for enrolled students.",
-//     isMatch: (category) => category.includes("student"),
-//   },
-//   {
-//     title: "Regular",
-//     description: "Full conference registration for regular delegates.",
-//     isMatch: (category) => !category.includes("student"),
-//   },
-// ];
 const feeGroups = [
   {
     title: "Regular",
@@ -462,12 +445,6 @@ const feeGroups = [
   },
 ];
 
-// const membershipOrder = [
-//   "IEEE Member",
-//   "IEEE Women Member",
-//   "Non-IEEE Member",
-//   "Non-IEEE Women Member",
-// ];
 const membershipOrder = [
   "IEEE Women Member",
   "IEEE Member",
@@ -549,12 +526,18 @@ currencyButtons.forEach((button) => {
     const nextCurrency = button.dataset.currencyToggle;
     if (!nextCurrency || nextCurrency === selectedCurrency) return;
 
+    const previousCurrency = selectedCurrency;
     selectedCurrency = nextCurrency;
     currencyButtons.forEach((item) => {
       item.setAttribute(
         "aria-pressed",
         String(item.dataset.currencyToggle === selectedCurrency),
       );
+    });
+
+    trackEvent("currency_toggle", {
+      currency: nextCurrency,
+      previous_currency: previousCurrency,
     });
 
     pricingCard?.classList.add("is-switching");
@@ -632,12 +615,10 @@ const updateScrollState = () => {
   const scrolled = window.scrollY;
   const total = document.documentElement.scrollHeight - window.innerHeight;
 
-  // Progress bar
   if (progressBar) {
     progressBar.style.width = total > 0 ? `${(scrolled / total) * 100}%` : "0%";
   }
 
-  // Floating back-to-top
   fabTop?.classList.toggle("is-visible", scrolled > 400);
 };
 
@@ -656,7 +637,6 @@ window.addEventListener(
   { passive: true },
 );
 
-// Back-to-top FAB
 fabTop?.addEventListener("click", () => {
   window.scrollTo({ top: 0 });
 });
@@ -695,6 +675,8 @@ const searchSections = Array.from(document.querySelectorAll("main section[id]"))
   },
 );
 
+let searchTrackTimer = null;
+
 const closeSearchResults = () => {
   if (!searchResults) return;
   searchResults.hidden = true;
@@ -704,6 +686,11 @@ const closeSearchResults = () => {
 const goToSearchResult = (id) => {
   const section = document.getElementById(id);
   if (!section) return;
+
+  trackEvent("site_search", {
+    search_term: searchInput?.value.trim() || "",
+    selected_section: id,
+  });
 
   section.scrollIntoView({ behavior: "smooth", block: "start" });
   closeSearchResults();
@@ -723,9 +710,21 @@ const getSearchMatches = (query) => {
 const renderSearchResults = () => {
   if (!searchInput || !searchResults) return;
 
-  const matches = getSearchMatches(searchInput.value);
+  const query = searchInput.value.trim();
+  const matches = getSearchMatches(query);
+
+  window.clearTimeout(searchTrackTimer);
+  if (query.length >= 2) {
+    searchTrackTimer = window.setTimeout(() => {
+      trackEvent("site_search", {
+        search_term: query,
+        results_count: matches.length,
+      });
+    }, 700);
+  }
+
   if (!matches.length) {
-    searchResults.innerHTML = searchInput.value.trim().length >= 2
+    searchResults.innerHTML = query.length >= 2
       ? `<p>No matching sections found.</p>`
       : "";
     searchResults.hidden = searchResults.innerHTML === "";
@@ -753,7 +752,15 @@ searchForm?.addEventListener("submit", (event) => {
     searchInput.focus();
     return;
   }
-  const firstMatch = getSearchMatches(searchInput.value)[0];
+  const query = searchInput.value.trim();
+  const matches = getSearchMatches(query);
+  if (query.length >= 2) {
+    trackEvent("site_search", {
+      search_term: query,
+      results_count: matches.length,
+    });
+  }
+  const firstMatch = matches[0];
   if (firstMatch) goToSearchResult(firstMatch.id);
 });
 
@@ -779,6 +786,72 @@ document.addEventListener("click", (event) => {
     if (searchInput?.value.trim() === "") {
       searchForm?.classList.remove("is-expanded");
     }
+  }
+});
+
+/* ─── Delegated GA4 Conversion & Engagement Event Tracking ─────────────────── */
+document.addEventListener("click", (event) => {
+  const anchor = event.target.closest("a");
+  if (!anchor) return;
+
+  const href = anchor.getAttribute("href") || "";
+  const linkText = anchor.textContent.replace(/\s+/g, " ").trim();
+  const placement =
+    anchor.closest("header")?.className ||
+    anchor.closest("footer")?.className ||
+    anchor.closest("section[id]")?.id ||
+    "body";
+
+  if (href.includes("edas.info")) {
+    trackEvent("edas_submission_click", {
+      link_url: href,
+      link_text: linkText,
+      placement,
+    });
+    return;
+  }
+
+  if (
+    anchor.hasAttribute("download") ||
+    href.includes("conference-template") ||
+    href.includes("ieee.org/conferences/publishing/templates")
+  ) {
+    trackEvent("template_download", {
+      file_name: href.split("/").pop() || href,
+      link_url: href,
+      link_text: linkText,
+      placement,
+    });
+    return;
+  }
+
+  if (href.startsWith("mailto:")) {
+    trackEvent("contact_click", {
+      contact_method: "email",
+      contact_value: href.replace(/^mailto:/, "").split("?")[0],
+      placement,
+    });
+    return;
+  }
+
+  if (href.startsWith("tel:")) {
+    trackEvent("contact_click", {
+      contact_method: "phone",
+      contact_value: href.replace(/^tel:/, ""),
+      placement,
+    });
+    return;
+  }
+
+  if (
+    /(?:^|\/)registration(?:\.html)?(?:$|[?#])/.test(href) ||
+    anchor.hasAttribute("data-registration-link")
+  ) {
+    trackEvent("registration_click", {
+      link_url: href,
+      link_text: linkText,
+      placement,
+    });
   }
 });
 
@@ -840,8 +913,5 @@ const updateActiveSection = () => {
 updateActiveSection();
 updateScrollState();
 
-/* ─── Dark mode removed ────────────────────────────────────────────────────── */
-
 /* ─── Static homepage sections ─────────────────────────────────────────────── */
 document.querySelectorAll(".reveal").forEach((item) => item.classList.add("is-visible"));
-

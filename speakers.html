@@ -6,8 +6,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description"
     content="Keynote and invited speaker announcements for IRSES 2027, the IEEE International Conference on Intelligent, Resilient, and Sustainable Energy Systems." />
+  <meta name="robots" content="index, follow" />
   <title>Speakers | IRSES 2027</title>
-  <link rel="stylesheet" href="./src/styles/main.css?v=11" />
+  <link rel="canonical" href="https://irses.org/speakers" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="IRSES 2027" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:title" content="Speakers | IRSES 2027" />
+  <meta property="og:description"
+    content="Keynote and invited speaker announcements for IRSES 2027, the IEEE International Conference on Intelligent, Resilient, and Sustainable Energy Systems." />
+  <meta property="og:url" content="https://irses.org/speakers" />
+  <meta property="og:image" content="https://irses.org/assets/hero-poster.jpeg" />
+  <meta property="og:image:alt" content="IRSES 2027 Conference Banner" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Speakers | IRSES 2027" />
+  <meta name="twitter:description"
+    content="Keynote and invited speaker announcements for IRSES 2027, the IEEE International Conference on Intelligent, Resilient, and Sustainable Energy Systems." />
+  <meta name="twitter:image" content="https://irses.org/assets/hero-poster.jpeg" />
+  <meta name="twitter:image:alt" content="IRSES 2027 Conference Banner" />
+  <link rel="stylesheet" href="./src/styles/main.css?v=13" />
+  <!-- Google tag (gtag.js) — Replace G-XXXXXXXXXX with your live GA4 Measurement ID -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-KFXSB83WQ5"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('consent', 'default', {
+      analytics_storage: 'denied',
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+      wait_for_update: 500
+    });
+    try {
+      if (localStorage.getItem('irses_cookie_consent') === 'accepted') {
+        gtag('consent', 'update', { analytics_storage: 'granted' });
+      }
+    } catch (e) {}
+    gtag('js', new Date());
+    gtag('config', 'G-KFXSB83WQ5', { anonymize_ip: true });
+  </script>
 </head>
 
 <body data-page="speakers" id="top">
@@ -34,8 +71,8 @@
     </section>
   </main>
 
-  <script type="module" src="./src/layout.js?v=11"></script>
-  <script type="module" src="./src/main.js?v=11"></script>
+  <script type="module" src="./src/layout.js?v=13"></script>
+  <script type="module" src="./src/main.js?v=13"></script>
 </body>
 
 </html>
